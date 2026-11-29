@@ -21,12 +21,30 @@ LANGUAGES = ("Auto", "Chinese", "English", "Japanese", "Korean", "German", "Fren
              "Russian", "Portuguese", "Spanish", "Italian")
 
 
-def model_folder(local_path):
+def model_folder(local_path, cached=False):
     if local_path:
-        return local_path.resolve(strict=True)
+        folder = local_path.resolve(strict=True)
+        if not folder.is_dir():
+            raise ValueError("模型路径需要指向模型文件夹")
+        return folder
     from huggingface_hub import snapshot_download
+    from huggingface_hub.errors import LocalEntryNotFoundError
+    required = ("config.json", "generation_config.json", "model.safetensors", "tokenizer_config.json",
+                "vocab.json", "merges.txt", "speech_tokenizer/config.json", "speech_tokenizer/model.safetensors")
+    try:
+        folder = Path(snapshot_download(MODEL, revision=REVISION, local_files_only=True,
+                                        ignore_patterns=["*.md", ".gitattributes"]))
+        if all((folder / file).is_file() for file in required):
+            return folder
+    except LocalEntryNotFoundError:
+        pass
+    if cached:
+        raise ValueError("未找到完整模型，请先下载 Qwen3-TTS")
     print("载入 Qwen3-TTS，首次运行需要下载模型权重。", flush=True)
-    return Path(snapshot_download(MODEL, revision=REVISION, ignore_patterns=["*.md", ".gitattributes"]))
+    folder = Path(snapshot_download(MODEL, revision=REVISION, ignore_patterns=["*.md", ".gitattributes"]))
+    if not all((folder / file).is_file() for file in required):
+        raise ValueError("模型文件不完整，请重新下载")
+    return folder
 
 
 def write_json(path, data):
@@ -63,7 +81,7 @@ def render(model, speech, text, target, args):
     with TemporaryDirectory(dir=speech) as work:
         item = Path(work) / "segment.flac"
         command("ffmpeg", "-nostdin", "-hide_banner", "-v", "error", "-f", "s16le", "-ar", str(RATE),
-                "-ac", "1", "-i", "-", "-c:a", "flac", str(item), input=pcm)
+                "-ac", "1", "-i", "pipe:0", "-c:a", "flac", str(item), input=pcm)
         if not cache_hit(item, text):
             raise ValueError("生成片段过短。可重试或减小 --chunk-size。")
         item.replace(target)
@@ -98,7 +116,7 @@ def make_audio(chapters, work, args):
         if not target.is_file() or not cache_hit(target, text):
             if model is None:
                 from mlx_audio.tts.utils import load_model
-                model = load_model(model_folder(args.model_path))
+                model = load_model(model_folder(args.model_path, cached=args.cached_model))
             render(model, speech, text, target, args)
         if i == 1 or i % 5 == 0 or i == len(tasks):
             print(f"语音片段 {i}/{len(tasks)}", flush=True)
@@ -130,12 +148,20 @@ def main():
     create.add_argument("--chunk-size", type=int, default=160)
     create.add_argument("--cover", type=Path, help="有声书封面 JPG 或 PNG")
     create.add_argument("--work-dir", type=Path, help="用于续跑的片段目录")
+    create.add_argument("--cached-model", action="store_true", help=argparse.SUPPRESS)
+    create.add_argument("--replace-existing", action="store_true", help=argparse.SUPPRESS)
+    download = actions.add_parser("download", help="预先下载 Qwen3-TTS 模型")
+    download.add_argument("--model-path", type=Path)
     verify = actions.add_parser("verify", help="核对目录、快进和整轨解码")
     verify.add_argument("book", type=Path)
     args = parser.parse_args()
     try:
         if args.action == "verify":
             validate(args.book, decode=True)
+            return
+        if args.action == "download":
+            model_folder(args.model_path)
+            print("模型已就绪")
             return
         source = args.input.expanduser().resolve(strict=True)
         chapters = prepare(source, args.ocr, args.language)
@@ -148,7 +174,7 @@ def main():
         output = (args.output or source.with_suffix(".m4b")).expanduser().resolve()
         if output.suffix.lower() != ".m4b":
             raise ValueError("输出需使用 .m4b 后缀")
-        if output.exists():
+        if output.exists() and not args.replace_existing:
             raise ValueError(f"目标已存在，请用 -o 指定另一个文件：{output}")
         work = (args.work_dir or output.with_suffix(".work")).expanduser().resolve()
         manifest = make_audio(chapters, work, args)

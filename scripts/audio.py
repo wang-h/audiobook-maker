@@ -76,7 +76,7 @@ def validate(path, expected=None, decode=False):
         result = command(
             "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-ss", f"{length * proportion:.5f}",
             "-i", str(path), "-t", f"{min(0.5, length / 20):.5f}", "-map", "0:a:0",
-            "-f", "s16le", "-", capture_output=True
+            "-f", "s16le", "pipe:1", capture_output=True
         )
         if not result.stdout:
             raise ValueError(f"No audio decoded after seeking to {proportion:.0%}")

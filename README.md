@@ -4,7 +4,11 @@
 
 用本机 Qwen3-TTS 把 PDF、TXT 或 Markdown 读成 **M4B 有声书**。成品可快进、跳到指定章节，也能导入 Apple「图书」。可以单独运行，也可以作为 Codex 技能使用。
 
-## 下载并运行
+## Mac 桌面应用
+
+桌面版在应用包内带上 Qwen3-TTS 运行环境和音频工具。使用 Apple 芯片 Mac（macOS 26.2 或更新版本）打开应用，选择书稿和保存位置即可。首次打开自动下载约 2 GB 模型，后续可以离线。扫描文件可用系统 OCR。当前发布资产见 [GitHub Releases](https://github.com/wang-h/audiobook-maker/releases)。
+
+## 命令行版
 
 1. [下载最新版 ZIP](https://github.com/wang-h/audiobook-maker/releases/latest/download/audiobook-maker.zip)，解压。
 2. 在 Apple 芯片 Mac 上打开终端。如果已经安装 Homebrew，首次运行前安装依赖：
