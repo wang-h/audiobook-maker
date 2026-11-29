@@ -1,0 +1,9 @@
+#!/bin/bash
+set -euo pipefail
+export PATH="/opt/homebrew/bin:$HOME/.local/bin:$PATH"
+project="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if ! command -v uv >/dev/null 2>&1; then
+    printf '%s\n' '请先安装 uv。若使用 Homebrew，运行 brew install uv ffmpeg poppler。' >&2
+    exit 1
+fi
+exec uv run --project "$project" --locked python "$project/scripts/audiobook.py" "$@"

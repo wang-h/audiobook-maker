@@ -1,0 +1,6 @@
+interface:
+  display_name: "有声书制作"
+  short_description: "用本地 Qwen 语音把 PDF 或文字制成可快进、可跳章的有声书"
+  icon_small: "./assets/logo.png"
+  icon_large: "./assets/logo.png"
+  default_prompt: "用 $audiobook-maker 把附件做成带目录的中文有声书。"
