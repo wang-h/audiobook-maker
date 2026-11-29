@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 @main
 struct AudiobookApp: App {
     init() {
+#if !APP_STORE
         if CommandLine.arguments.dropFirst().first == "--extract-pdf" {
             do {
                 let args = CommandLine.arguments
@@ -17,6 +18,7 @@ struct AudiobookApp: App {
                 exit(1)
             }
         }
+#endif
     }
 
     var body: some Scene {
@@ -54,8 +56,22 @@ final class Maker {
         result = nil
     }
 
+    func chooseExample() {
+        input = Bundle.main.url(forResource: "Demo", withExtension: "md")
+        result = nil
+    }
+
     func prepareModel(mirror: Bool = false) {
         guard !ready, !busy else { return }
+#if APP_STORE
+        if Engine.bundledModelIsComplete {
+            ready = true
+            message = "Qwen3-TTS 已内置，可离线制作"
+        } else {
+            error = "应用缺少模型文件，请通过 Mac App Store 重新安装。"
+            message = "模型暂未就绪"
+        }
+#else
         busy = true
         preparingModel = true
         error = nil
@@ -84,6 +100,7 @@ final class Maker {
                 message = "模型暂未就绪"
             }
         }
+#endif
     }
 
     func make() {
@@ -94,7 +111,9 @@ final class Maker {
         panel.nameFieldStringValue = input.deletingPathExtension().lastPathComponent + ".m4b"
         panel.directoryURL = input.deletingLastPathComponent()
         guard panel.runModal() == .OK, let destination = panel.url else { return }
+#if !APP_STORE
         let replaceExisting = FileManager.default.fileExists(atPath: destination.path)
+#endif
         busy = true
         error = nil
         result = nil
@@ -105,11 +124,26 @@ final class Maker {
         job = Task {
             defer { finish() }
             do {
+                let sourceScope = input.startAccessingSecurityScopedResource()
+                let saveScope = destination.startAccessingSecurityScopedResource()
+                defer {
+                    if sourceScope { input.stopAccessingSecurityScopedResource() }
+                    if saveScope { destination.stopAccessingSecurityScopedResource() }
+                }
                 var source = input
+#if APP_STORE
+                let work = try StoreWorkspace.container(for: input)
+                let run = try StoreWorkspace.runDirectory(in: work)
+                defer { try? FileManager.default.removeItem(at: run) }
+                let engineOutput = run.appending(path: "result.m4b")
+#else
                 let work = destination.deletingPathExtension().appendingPathExtension("work")
+                let run = work
+                let engineOutput = destination
+#endif
                 if input.pathExtension.lowercased() == "pdf" {
                     try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
-                    source = work.appending(path: "chapters.json")
+                    source = run.appending(path: "chapters.json")
                     let target = source
                     let extraction = Task.detached(priority: .userInitiated) { [weak self] in
                         let chapters = try BookPDF.extract(input, allOCR: readAll) { index, total in
@@ -128,13 +162,20 @@ final class Maker {
                         extraction.cancel()
                     }
                 }
+#if APP_STORE
+                if input.pathExtension.lowercased() != "pdf" {
+                    source = try StoreWorkspace.copyInput(input, into: run)
+                }
+#endif
                 try Task.checkCancellation()
                 message = "正在加载本地语音模型"
                 fraction = nil
-                var args = ["create", source.path, "-o", destination.path, "--title",
+                var args = ["create", source.path, "-o", engineOutput.path, "--title",
                             input.deletingPathExtension().lastPathComponent, "--voice", selectedVoice,
                             "--work-dir", work.path, "--cached-model"]
+#if !APP_STORE
                 if replaceExisting { args.append("--replace-existing") }
+#endif
                 if FileManager.default.fileExists(atPath: Engine.modelPath.path) {
                     args += ["--model-path", Engine.modelPath.path]
                 }
@@ -145,6 +186,12 @@ final class Maker {
                 }
                 try Task.checkCancellation()
                 guard status == 0 else { throw BookError.message(error ?? "制作失败，请重试。") }
+#if APP_STORE
+                message = "正在保存有声书"
+                try StoreWorkspace.export(engineOutput, to: destination)
+                try? FileManager.default.removeItem(at: work.appending(path: "speech"))
+                try? FileManager.default.removeItem(at: work.appending(path: "audio.json"))
+#endif
                 result = destination
                 message = "有声书已制作完成"
                 fraction = 1
@@ -213,6 +260,11 @@ struct MakerView: View {
                         Text("PDF、TXT、Markdown 或章节 JSON").font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
+#if APP_STORE
+                    if maker.input == nil {
+                        Button("试用示例") { maker.chooseExample() }.disabled(maker.busy)
+                    }
+#endif
                     Button(maker.input == nil ? "选文件…" : "更换…") { maker.chooseBook() }
                         .disabled(maker.busy && !maker.preparingModel)
                         .keyboardShortcut("o", modifiers: .command)
@@ -247,12 +299,14 @@ struct MakerView: View {
                 if let error = maker.error {
                     Text(error).font(.caption).foregroundStyle(.red).textSelection(.enabled)
                 }
+#if !APP_STORE
                 if !maker.ready && !maker.busy {
                     HStack {
                         Button("重试下载") { maker.prepareModel() }
                         Button("换下载线路") { maker.prepareModel(mirror: true) }
                     }
                 }
+#endif
             }
             Spacer(minLength: 0)
             HStack {

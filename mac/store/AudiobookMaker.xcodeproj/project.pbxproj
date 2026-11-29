@@ -1,0 +1,111 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ classes = {};
+ objectVersion = 56;
+ objects = {
+  A10000000000000000000001 = {
+   isa = PBXProject;
+   attributes = { BuildIndependentTargetsInParallel = YES; LastSwiftUpdateCheck = 2640; LastUpgradeCheck = 2640; };
+   buildConfigurationList = A10000000000000000000003;
+   compatibilityVersion = "Xcode 14.0";
+   developmentRegion = "zh-Hans";
+   hasScannedForEncodings = 0;
+   knownRegions = ("zh-Hans", en, Base);
+   mainGroup = A10000000000000000000005;
+   productRefGroup = A10000000000000000000006;
+   projectDirPath = "";
+   projectRoot = "";
+   targets = (A10000000000000000000002);
+  };
+  A10000000000000000000002 = {
+   isa = PBXNativeTarget;
+   buildConfigurationList = A10000000000000000000004;
+   buildPhases = (A10000000000000000000007,A10000000000000000000008,A10000000000000000000009);
+   buildRules = ();
+   dependencies = ();
+   name = AudiobookMaker;
+   productName = "有声书制作";
+   productReference = A10000000000000000000010;
+   productType = "com.apple.product-type.application";
+  };
+  A10000000000000000000003 = {
+   isa = XCConfigurationList;
+   buildConfigurations = (A10000000000000000000011);
+   defaultConfigurationIsVisible = 0;
+   defaultConfigurationName = Release;
+  };
+  A10000000000000000000004 = {
+   isa = XCConfigurationList;
+   buildConfigurations = (A10000000000000000000012);
+   defaultConfigurationIsVisible = 0;
+   defaultConfigurationName = Release;
+  };
+  A10000000000000000000005 = {
+   isa = PBXGroup;
+   children = (A10000000000000000000021,A10000000000000000000022,A10000000000000000000023,A10000000000000000000024,A10000000000000000000006);
+   sourceTree = "<group>";
+  };
+  A10000000000000000000006 = { isa = PBXGroup; children = (A10000000000000000000010); name = Products; sourceTree = "<group>"; };
+  A10000000000000000000007 = {
+   isa = PBXSourcesBuildPhase;
+   buildActionMask = 2147483647;
+   files = (A10000000000000000000031,A10000000000000000000032,A10000000000000000000033,A10000000000000000000034);
+   runOnlyForDeploymentPostprocessing = 0;
+  };
+  A10000000000000000000008 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+  A10000000000000000000009 = {
+   isa = PBXShellScriptBuildPhase;
+   alwaysOutOfDate = 1;
+   buildActionMask = 2147483647;
+   files = ();
+   name = "Embed offline Qwen model and signed runtime";
+   runOnlyForDeploymentPostprocessing = 0;
+   shellPath = /bin/bash;
+   shellScript = "bash \"$SRCROOT/embed-runtime.sh\"";
+  };
+  A10000000000000000000010 = { isa = PBXFileReference; explicitFileType = wrapper.application; path = "有声书制作.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+  A10000000000000000000011 = {
+   isa = XCBuildConfiguration;
+   name = Release;
+   buildSettings = {
+    ARCHS = arm64; MACOSX_DEPLOYMENT_TARGET = 26.2; SDKROOT = macosx;
+    ENABLE_USER_SCRIPT_SANDBOXING = NO;
+    ALWAYS_SEARCH_USER_PATHS = NO;
+    SWIFT_VERSION = 5.0;
+   };
+  };
+  A10000000000000000000012 = {
+   isa = XCBuildConfiguration;
+   name = Release;
+   buildSettings = {
+    CODE_SIGN_ENTITLEMENTS = App.entitlements;
+    CODE_SIGN_STYLE = Automatic;
+    CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
+    ENABLE_HARDENED_RUNTIME = YES;
+    GENERATE_INFOPLIST_FILE = NO;
+    INFOPLIST_FILE = Info.plist;
+    INSTALL_PATH = /Applications;
+    OTHER_SWIFT_FLAGS = "-enable-bare-slash-regex";
+    PRODUCT_BUNDLE_IDENTIFIER = io.github.wang-h.audiobook-maker;
+    PRODUCT_NAME = "有声书制作";
+    EXECUTABLE_NAME = AudiobookMaker;
+    SKIP_INSTALL = NO;
+    SWIFT_ACTIVE_COMPILATION_CONDITIONS = APP_STORE;
+    SWIFT_OPTIMIZATION_LEVEL = "-O";
+    MARKETING_VERSION = 0.3.0;
+    CURRENT_PROJECT_VERSION = 3;
+    SUPPORTED_PLATFORMS = macosx;
+   };
+  };
+  A10000000000000000000021 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../AudiobookApp.swift; sourceTree = "<group>"; };
+  A10000000000000000000022 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../BookPDF.swift; sourceTree = "<group>"; };
+  A10000000000000000000023 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Engine.swift; sourceTree = "<group>"; };
+  A10000000000000000000024 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../StoreWorkspace.swift; sourceTree = "<group>"; };
+  A10000000000000000000031 = { isa = PBXBuildFile; fileRef = A10000000000000000000021; };
+  A10000000000000000000032 = { isa = PBXBuildFile; fileRef = A10000000000000000000022; };
+  A10000000000000000000033 = { isa = PBXBuildFile; fileRef = A10000000000000000000023; };
+  A10000000000000000000034 = { isa = PBXBuildFile; fileRef = A10000000000000000000024; };
+ };
+ rootObject = A10000000000000000000001;
+}

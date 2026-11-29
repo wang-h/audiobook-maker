@@ -1,12 +1,20 @@
-"""Sign nested Mach-O files first, then the app bundle."""
+"""Sign nested Mach-O files before the containing Mac app."""
+import argparse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import subprocess
 import sys
 
-app = Path(sys.argv[1])
-identity = sys.argv[2]
-flags = ["--timestamp=none"] if identity == "-" else ["--options", "runtime", "--timestamp"]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("app", type=Path)
+parser.add_argument("identity")
+parser.add_argument("--helpers", type=Path, help="Sandbox inheritance entitlements for helpers")
+parser.add_argument("--app-entitlements", type=Path)
+parser.add_argument("--nested-only", action="store_true")
+parser.add_argument("--no-timestamp", action="store_true", help="For a local or Xcode development build")
+args = parser.parse_args()
+flags = [] if args.identity == "-" else ["--options", "runtime"]
+flags.append("--timestamp=none" if args.no_timestamp or args.identity == "-" else "--timestamp")
 magic = {bytes.fromhex(value) for value in ("cffaedfe", "cefaedfe", "feedfacf", "feedface", "cafebabe", "cafebabf")}
 
 
@@ -17,17 +25,24 @@ def is_executable(path):
         return f.read(4) in magic
 
 
-def sign(path):
-    subprocess.run(["codesign", "--force", "--sign", identity, *flags, str(path)],
+def sign(path, entitlements=None):
+    entitlements_flags = ["--entitlements", str(entitlements)] if entitlements else []
+    subprocess.run(["codesign", "--force", "--sign", args.identity, *flags, *entitlements_flags, str(path)],
                    check=True, capture_output=True)
 
 
-nested = [p for p in (app / "Contents" / "Resources").rglob("*") if is_executable(p)]
+contents = args.app / "Contents"
+nested = [p for p in (contents / "Resources").rglob("*") if is_executable(p)]
+helpers = [p for p in (contents / "Helpers").glob("*") if is_executable(p)]
 try:
     with ThreadPoolExecutor(max_workers=8) as pool:
         list(pool.map(sign, nested))
-    sign(app)
+    for helper in helpers:
+        sign(helper, args.helpers)
+    if not args.nested_only:
+        sign(args.app, args.app_entitlements)
+        subprocess.run(["codesign", "--verify", "--deep", "--strict", "--verbose=2", str(args.app)], check=True)
 except subprocess.CalledProcessError as exc:
-    print(exc.stderr.decode(errors="replace"), file=sys.stderr)
+    if exc.stderr:
+        print(exc.stderr.decode(errors="replace"), file=sys.stderr)
     raise SystemExit(exc.returncode) from exc
-subprocess.run(["codesign", "--verify", "--deep", "--strict", "--verbose=2", str(app)], check=True)
